@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>laublos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2750%27 fill=%27%23A8E000%27/%3E%3Cpath d=%27M27 75 C25 47 47 26 77 23 C78 52 58 75 27 75 Z%27 fill=%27%232B343A%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F5F5F7,#0F1113);--card:light-dark(#fff,#1D2024);--ink:light-dark(#2B343A,#F2F3F5);--mut:light-dark(#5B6470,#A3AAB3);--line:light-dark(#E3E6EA,#2C3036)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 'Montserrat',system-ui,sans-serif;padding:18px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:36px 30px;width:100%;max-width:400px;text-align:center}
+.wm{font:800 34px/1 'Montserrat',sans-serif;letter-spacing:-.025em;display:inline-flex;align-items:baseline}.wm svg{width:.62em;height:.62em;margin:0 .02em}
+p{color:var(--mut);font-size:15px;margin:14px 0 22px}
+input{width:100%;min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:16px 'Montserrat',sans-serif;padding:12px 14px}
+button{width:100%;min-height:50px;margin-top:12px;border:0;border-radius:999px;background:#A8E000;color:#2B343A;font:800 16px 'Montserrat',sans-serif;cursor:pointer}
+button:disabled{opacity:.6}input:focus-visible,button:focus-visible{outline:3px solid #A8E000;outline-offset:2px}
+.err{color:light-dark(#B42318,#FF8A80);font-size:14px;font-weight:700;min-height:20px;margin-top:10px}
+label.m{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;color:var(--mut);margin-top:12px}
+</style>
+</head>
+<body>
+<form class="k" id="f" autocomplete="on">
+<span class="wm" aria-label="laublos">laubl<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#A8E000"/><path d="M27 75 C25 47 47 26 77 23 C78 52 58 75 27 75 Z" fill="#2B343A"/><path d="M31 71 L66 36" stroke="#A8E000" stroke-width="4.5" stroke-linecap="round"/></svg>s</span>
+<p>Diese Seite ist noch nicht öffentlich. Bitte geben Sie das Passwort ein.</p>
+<input type="password" id="pw" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required>
+<label class="m"><input type="checkbox" id="merk" style="width:18px;min-height:0;height:18px"> Auf diesem Gerät merken</label>
+<button type="submit" id="b">Öffnen</button>
+<div class="err" id="e" role="alert"></div>
+</form>
+<script>
+{
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const KEY='plan_zugang';
+let daten=null;
+const laden=()=>daten||(daten=fetch('inhalt.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Inhalt nicht erreichbar');return r.json()}));
+async function schluessel(pw,s){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},m,{name:'AES-GCM',length:256},true,['decrypt'])}
+async function oeffnen(k,d){const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.i)},k,b64(d.d)); return new TextDecoder().decode(t)}
+function zeigen(html){document.open();document.write(html);document.close()}
+async function versuch(pw,merken){
+ const d=await laden(); const k=await schluessel(pw,b64(d.s)); const html=await oeffnen(k,d);
+ if(merken){try{const raw=await crypto.subtle.exportKey('raw',k);localStorage.setItem(KEY,JSON.stringify({s:d.s,k:btoa(String.fromCharCode(...new Uint8Array(raw)))}))}catch{}}
+ zeigen(html)}
+// gemerkter Schlüssel (nur gültig, solange der Inhalt mit demselben Salz verschlüsselt ist)
+(async()=>{try{const m=JSON.parse(localStorage.getItem(KEY)||'null'); if(!m)return; const d=await laden(); if(m.s!==d.s){localStorage.removeItem(KEY);return}
+ const k=await crypto.subtle.importKey('raw',b64(m.k),'AES-GCM',false,['decrypt']); zeigen(await oeffnen(k,d))}catch{try{localStorage.removeItem(KEY)}catch{}}})();
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('b'),er=document.getElementById('e');
+ er.textContent='';b.disabled=true;b.textContent='Prüfe …';
+ try{await versuch(document.getElementById('pw').value,document.getElementById('merk').checked)}
+ catch(x){er.textContent=x&&x.name==='OperationError'?'Passwort falsch.':'Seite konnte nicht geladen werden.';b.disabled=false;b.textContent='Öffnen'}});
+}
+</script>
+</body>
+</html>
