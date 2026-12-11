@@ -39,7 +39,7 @@ const laden=()=>daten||(daten=fetch('inhalt.json',{cache:'no-cache'}).then(r=>{i
 async function schluessel(pw,s){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},m,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function oeffnen(k,d){const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.i)},k,b64(d.d)); return new TextDecoder().decode(t)}
-function zeigen(html){document.open();document.write(html);document.close()}
+function zeigen(html){try{document.activeElement&&document.activeElement.blur();history.scrollRestoration='manual';window.scrollTo(0,0)}catch(e){}document.open();document.write(html);document.close()}
 async function versuch(pw,merken){
  const d=await laden(); const k=await schluessel(pw,b64(d.s)); const html=await oeffnen(k,d);
  if(merken){try{const raw=await crypto.subtle.exportKey('raw',k);localStorage.setItem(KEY,JSON.stringify({s:d.s,k:btoa(String.fromCharCode(...new Uint8Array(raw)))}))}catch{}}
